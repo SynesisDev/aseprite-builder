@@ -80,19 +80,27 @@ jobs:
         shell: bash
         run: |
           git clone --recurse-submodules -j8 https://github.com/aseprite/aseprite --branch ${{ needs.fetch-aseprite-info.outputs.release-tag }}
+      - name: Install unzip on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install unzip -y --no-progress
+          $chocoBin = Join-Path $env:ProgramData 'chocolatey\bin'
+          Add-Content -Path $env:GITHUB_PATH -Value $chocoBin
+          & (Join-Path $chocoBin 'unzip.exe') -v
       - name: Install Skia
         working-directory: aseprite
         shell: bash
         run: |
-          URL="https://github.com/aseprite/skia/releases/download/m124-08a5439a6b"
           if [[ "${{ runner.os }}" == "Windows" ]] ; then
-            curl -L -o Skia-Windows-Release-x64.zip "$URL/Skia-Windows-Release-x64.zip"
-            7z x Skia-Windows-Release-x64.zip -oskia -y
+            choco install wget -y --no-progress
+            wget https://github.com/aseprite/skia/releases/download/m124-08a5439a6b/Skia-Windows-Release-x64.zip
+            unzip Skia-Windows-Release-x64.zip -d skia
           elif [[ "${{ runner.os }}" == "macOS" ]] ; then
-            curl -L -o Skia-macOS-Release-arm64.zip "$URL/Skia-macOS-Release-arm64.zip"
+            wget https://github.com/aseprite/skia/releases/download/m124-08a5439a6b/Skia-macOS-Release-arm64.zip
             unzip Skia-macOS-Release-arm64.zip -d skia
           else
-            curl -L -o Skia-Linux-Release-x64.zip "$URL/Skia-Linux-Release-x64.zip"
+            wget https://github.com/aseprite/skia/releases/download/m124-08a5439a6b/Skia-Linux-Release-x64.zip
             unzip Skia-Linux-Release-x64.zip -d skia
           fi
       - uses: aseprite/get-ninja@main
